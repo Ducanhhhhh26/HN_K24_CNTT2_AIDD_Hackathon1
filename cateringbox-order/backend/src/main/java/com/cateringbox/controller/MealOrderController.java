@@ -52,4 +52,17 @@ public class MealOrderController {
   public Map<String,Object> increase(@PathVariable Long id, @RequestBody JsonNode body) {
     return mealOrderService.increase(id, integer(body, "newQuantity"));
   }
+
+  @PostMapping("/{id}/deliver")
+  public Map<String,MealOrder> deliver(@PathVariable Long id, @RequestBody(required=false) JsonNode body) {
+    if (body != null && !body.isObject())
+      throw new ApiException(HttpStatus.BAD_REQUEST, "Cần gửi đối tượng JSON");
+    int minutes = body != null && body.has("lateMinutes") ? integer(body, "lateMinutes") : 0;
+    return Map.of("order", mealOrderService.deliver(id, minutes));
+  }
+
+  @GetMapping("/report")
+  public Map<String,Object> report(@RequestParam(required=false) String date) {
+    return mealOrderService.report(date);
+  }
 }

@@ -177,4 +177,35 @@ public class MealOrderService {
     db.persist(change);
     return Map.of("order", order, "fee", fee, "history", history(id));
   }
+
+  @Transactional
+  public MealOrder deliver(Long id, int minutes) {
+    MealOrder order = find(id, true);
+    if (minutes < 0) throw new ApiException(HttpStatus.BAD_REQUEST, "Số phút trễ không được âm");
+    require(order.getStatus() == CONFIRMED, "Chỉ giao đơn đã xác nhận");
+    require(getToday().equals(order.getDeliveryDate()), "Chỉ được giao đúng ngày");
+    long subtotal = (long) order.getBaseAmount() + order.getAddedAmount();
+    // Round in thousands using integer ratios to avoid floating point error.
+    int fee = minutes >= 30 ? 0 : (int) Math.min(150000, (subtotal + 19999) / 20000 * 1000);
+    int vat = Math.toIntExact(((subtotal + fee) * 8 + 50000) / 100000 * 1000);
+    order.setLateMinutes(minutes);
+    order.setServiceFee(fee);
+    order.setVatAmount(vat);
+    order.setTotalAmount(Math.toIntExact(subtotal + fee + vat));
+    order.setDeliveredDate(getToday());
+    order.setStatus(DELIVERED);
+    return order;
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String,Object> report(String raw) {
+    LocalDate date = parseStrictDate(raw, "date");
+    List<MealOrder> delivered = listOrders(DELIVERED.name(), raw);
+    long capacity = listMenuItems().stream().mapToLong(MenuItem::getDailyLimit).sum();
+    long quantity = delivered.stream().mapToLong(MealOrder::getQuantity).sum();
+    long revenue = delivered.stream().mapToLong(MealOrder::getTotalAmount).sum();
+    long rate = capacity == 0 ? 0 : (quantity * 100 + capacity / 2) / capacity;
+    return Map.of("date", date, "orderCount", delivered.size(), "quantity", quantity,
+        "capacity", capacity, "fillRate", rate, "revenue", revenue);
+  }
 }
