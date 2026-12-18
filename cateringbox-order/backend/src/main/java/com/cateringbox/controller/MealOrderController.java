@@ -19,8 +19,13 @@ public class MealOrderController {
   }
 
   @GetMapping
-  public Map<String, List<MealOrder>> listOrders(@RequestParam(required = false) String status) {
-    return Map.of("orders", mealOrderService.listOrders(status));
+  public Map<String, List<MealOrder>> listOrders(@RequestParam(required = false) String status, @RequestParam(required = false) String date) {
+    return Map.of("orders", mealOrderService.listOrders(status, date));
+  }
+
+  @PostMapping("/{id}/confirm")
+  public Map<String, MealOrder> confirm(@PathVariable Long id) {
+    return Map.of("order", mealOrderService.confirm(id));
   }
 
   @PostMapping

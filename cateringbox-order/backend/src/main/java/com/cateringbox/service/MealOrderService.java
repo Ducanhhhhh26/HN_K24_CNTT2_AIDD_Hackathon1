@@ -10,12 +10,17 @@ import com.cateringbox.repository.MenuItemRepository;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import jakarta.persistence.*;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import static com.cateringbox.model.OrderStatus.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
 public class MealOrderService {
+  @PersistenceContext private EntityManager db;
   public static final int MIN_ORDER_QUANTITY = 5;
 
   private final MealOrderRepository mealOrderRepository;
@@ -50,7 +55,7 @@ public class MealOrderService {
     return menuItemRepository.findAllByOrderByIdAsc();
   }
 
-  public List<MealOrder> listOrders(String statusFilter) {
+  public List<MealOrder> listOrders(String statusFilter, String dateFilter) {
     OrderStatus status = null;
     if (statusFilter != null && !statusFilter.isEmpty()) {
       try {
@@ -65,9 +70,44 @@ public class MealOrderService {
       final OrderStatus targetStatus = status;
       orders = orders.stream().filter(o -> o.getStatus() == targetStatus).toList();
     }
+    if (dateFilter != null) {
+      LocalDate date = parseStrictDate(dateFilter, "date");
+      orders = orders.stream().filter(o -> date.equals(o.getDeliveryDate())).toList();
+    }
     return orders;
   }
 
+  private void require(boolean condition, String message) {
+    if (!condition) throw new ApiException(HttpStatus.CONFLICT, message);
+  }
+
+  private MealOrder find(Long id, boolean lock) {
+    MealOrder order = db.find(MealOrder.class, id, lock ? LockModeType.PESSIMISTIC_WRITE : LockModeType.NONE);
+    if (order == null) throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn");
+    return order;
+  }
+
+  @Transactional
+  public MealOrder confirm(Long id) {
+    MealOrder order = find(id, true);
+    require(order.getStatus() == PENDING, "Đơn không ở trạng thái chờ xác nhận");
+    require(!order.getDeliveryDate().isBefore(getToday()), "Đã qua ngày giao");
+    order.setStatus(CONFIRMED);
+    return order;
+  }
+
+  private void checkCapacity(MenuItem item, LocalDate date, int extra) {
+    db.lock(item, LockModeType.PESSIMISTIC_WRITE);
+    long used = db.createQuery("""
+        select coalesce(sum(o.quantity),0) from MealOrder o
+        where o.menuItem = :item and o.deliveryDate = :date and o.status in :states
+        """, Long.class).setParameter("item", item).setParameter("date", date)
+        .setParameter("states", List.of(PENDING, CONFIRMED, DELIVERED)).getSingleResult();
+    long remaining = Math.max(0, item.getDailyLimit() - used);
+    require(extra <= remaining, "Chỉ còn " + remaining + " suất cho món này trong ngày giao");
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public MealOrder createOrder(CreateOrderRequest request) {
     if (request == null || request.getCompanyName() == null || request.getCompanyName().isBlank()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "companyName is required");
@@ -86,6 +126,7 @@ public class MealOrderService {
       throw new ApiException(HttpStatus.BAD_REQUEST, "quantity must be a whole number >= 5");
     }
 
+    checkCapacity(menuItem, deliveryDate, quantity);
     MealOrder order = new MealOrder();
     order.setMenuItem(menuItem);
     order.setCompanyName(request.getCompanyName().trim());
