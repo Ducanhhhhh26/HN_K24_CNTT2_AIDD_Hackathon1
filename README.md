@@ -26,22 +26,20 @@ Mở CMD thứ hai tại thư mục chứa submission.md
 
 Truy cập http://localhost:5173. Bấm Chi tiết & lịch sử để xem tiền sau khi giao. Dùng npm run build để kiểm tra bản sản xuất.
 
-## Kiểm tra lại
-Chạy từ thư mục gốc trên dữ liệu mẫu mới nạp, khi Backend đang chạy
+## Kiểm tra lại trên database riêng
 
+Chọn tên database mới chưa tồn tại. Tạo một bản SQL tạm ngoài repo từ database/init.sql, bỏ dòng DROP DATABASE và đổi tên database ở CREATE DATABASE và USE thành cateringbox_test05. Nạp bản tạm bằng MySQL. Giữ nguyên ngày cấu hình. Trong CMD tại cateringbox-order\backend chạy
+
+    gradlew.bat build test
+    gradlew.bat bootRun --args="--server.port=18085 --spring.datasource.url=jdbc:mysql://127.0.0.1:3306/cateringbox_test05?allowPublicKeyRetrieval=true"
+
+Xác minh URL trỏ đúng database riêng và GET http://127.0.0.1:18085/api/orders có 22 đơn mẫu. Mở CMD thứ hai tại thư mục gốc
+
+    set CATERINGBOX_TEST_PORT=18085
     node tests\check.mjs
 
-40 yêu cầu HTTP có thay đổi dữ liệu. Chỉ chạy một lần cho mỗi lần nạp mẫu. Sau đó có thể nạp thêm bằng lệnh dưới để thử trần phí và đơn quá hạn. Bước này tăng tổng công suất lên 450.
-
-    mysql -u root -p < tests\boundaries.sql
+42 yêu cầu HTTP có thay đổi dữ liệu. Chỉ chạy một lần trên mỗi bản mẫu mới. Script từ chối cổng 8080. Nếu thử thêm trần phí và đơn quá hạn, dùng bản sao tests/boundaries.sql đã đổi USE sang đúng database riêng. Món bổ sung nâng công suất lên 450.
 
 ## Bàn giao
-Điền thông tin cá nhân trong submission.md. Tạo repo GitHub trống theo tên lớp kèm _AIDD_Hackathon01. Giữ nguyên lịch sử Git, không khởi tạo lại. Chạy từ thư mục gốc sau khi thay URL.
 
-    git remote add origin URL_REPO
-    git add submission.md
-    git commit -m "docs: complete student and repository details"
-    git push -u origin main
-    git status
-
-Nộp link repository. Không đưa .env lên GitHub.
+Xem [phiếu nộp bài](submission.md) và [repository](https://github.com/Ducanhhhhh26/HN_K24_CNTT2_AIDD_Hackathon1). Không đưa .env lên GitHub.

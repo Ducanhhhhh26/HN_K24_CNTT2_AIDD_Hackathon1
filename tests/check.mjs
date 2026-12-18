@@ -1,6 +1,8 @@
 // Run once against a disposable local database freshly seeded from init.sql.
 import assert from "node:assert/strict";
-const base = "http://127.0.0.1:8080/api/orders";
+const port = Number(process.env.CATERINGBOX_TEST_PORT);
+assert.ok(Number.isInteger(port) && port > 0 && port <= 65535 && port !== 8080, "Use a separate test server with CATERINGBOX_TEST_PORT");
+const base = `http://127.0.0.1:${port}/api/orders`;
 async function check(path, status, body, expected={}) {
   const response = await fetch(base+path,body===undefined ? {} : {
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
@@ -20,7 +22,7 @@ async function check(path, status, body, expected={}) {
 }
 console.log("4.1");
 const create=(quantity,status)=>check("",status,{companyName:"Test",menuItemId:4,deliveryDate:"2026-12-19",quantity},status===201?{quantity}:{});
-await create(10,409); await create(4,400); await create(5,201);
+await create(5.9,400); await create(6,409); await create(10,409); await create(4,400); await create(5,201);
 await check("?date=2026-12-18",200,undefined,[5,6,7,8]);
 await check("?date=2026-12-18&status=PENDING",200,undefined,[5,7]);
 await check("?date=2026-13-01",400);

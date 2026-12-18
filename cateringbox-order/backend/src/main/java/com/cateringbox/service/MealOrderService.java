@@ -32,7 +32,7 @@ public class MealOrderService {
   public MealOrderService(
       MealOrderRepository mealOrderRepository,
       MenuItemRepository menuItemRepository,
-      @Value("${cateringbox.today:2026-12-16}") String configuredToday) {
+      @Value("${cateringbox.today}") String configuredToday) {
     this.mealOrderRepository = mealOrderRepository;
     this.menuItemRepository = menuItemRepository;
     this.configuredToday = configuredToday;
@@ -113,6 +113,9 @@ public class MealOrderService {
   public MealOrder createOrder(CreateOrderRequest request) {
     if (request == null || request.getCompanyName() == null || request.getCompanyName().isBlank()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "companyName is required");
+    }
+    if (request.getCompanyName().trim().length() > 100) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "companyName exceeds 100 characters");
     }
     if (request.getMenuItemId() == null) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "menuItemId is required");
