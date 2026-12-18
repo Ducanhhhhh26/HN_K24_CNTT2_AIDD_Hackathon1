@@ -14,9 +14,10 @@ export async function fetchMenuItems() {
   return parseResponse(await fetch("/api/menu-items"));
 }
 
-export async function fetchOrders({ status = "" } = {}) {
+export async function fetchOrders({ status = "", date = "" } = {}) {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
+  if (date) params.set("date", date);
   const query = params.toString();
   return parseResponse(await fetch(`/api/orders${query ? `?${query}` : ""}`));
 }
@@ -29,4 +30,13 @@ export async function createOrder(payload) {
       body: JSON.stringify(payload),
     })
   );
+}
+
+export async function orderRequest(path, payload) {
+  const options = payload === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  };
+  return parseResponse(await fetch("/api/orders/" + path, options));
 }
