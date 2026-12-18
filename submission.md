@@ -130,3 +130,37 @@ dist/assets/index-D8punh-Q.css    1.76 kB │ gzip:  0.80 kB
 dist/assets/index-BAurj4cE.js   150.04 kB │ gzip: 48.57 kB
 ✓ built in 927ms
 ```
+
+Ảnh chụp trạng thái trước commit đính kèm nhật ký Git. Thay đổi giới hạn trong tài liệu, kiểm thử và mã phục vụ các mục 4.1–4.3. Không thay đổi init.sql hoặc sample-agent.diff.
+
+```text
+$ git log --oneline
+f63d25d docs: record MySQL, HTTP, browser and build evidence plus diff review
+bd7af37 docs: explain Windows setup and reproducible verification
+8484dc5 test: cover API boundaries and allow both local Vite origins
+2ea270a feat: connect React filters, order actions, history and daily metrics
+40d6748 feat: settle deliveries and aggregate daily revenue and utilization
+65a7a71 feat: charge tiered increases and persist order history atomically
+c7bce2a fix: serialize capacity checks, combine filters and confirm pending orders
+7c294aa docs: specify kitchen cutoff, boundaries and verification plan
+6ace434 chore: preserve original starter kit
+$ git diff --stat 6ace434 HEAD
+ AGENTS.md                                          |   6 +
+ PLAN.md                                            |   6 +
+ README.md                                          |  47 +++++++
+ SPEC.md                                            |  11 ++
+ .../java/com/cateringbox/config/CorsConfig.java    |   2 +-
+ .../controller/MealOrderController.java            |  41 +++++-
+ .../java/com/cateringbox/model/QuantityChange.java |  18 +++
+ .../com/cateringbox/service/MealOrderService.java  | 114 ++++++++++++++++-
+ cateringbox-order/frontend/src/App.jsx             | 102 +++++++++++++--
+ cateringbox-order/frontend/src/api/ordersApi.js    |  12 +-
+ cateringbox-order/frontend/src/styles.css          |  14 ++
+ submission.md                                      | 142 ++++++++++++++-------
+ tests/boundaries.sql                               |   8 ++
+ tests/check.mjs                                    |  55 ++++++++
+ 14 files changed, 518 insertions(+), 60 deletions(-)
+$ git status
+On branch main
+nothing to commit, working tree clean
+```
