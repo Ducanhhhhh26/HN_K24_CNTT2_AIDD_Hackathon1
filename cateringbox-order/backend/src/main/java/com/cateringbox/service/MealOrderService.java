@@ -1,4 +1,6 @@
 package com.cateringbox.service;
+import com.cateringbox.model.QuantityChange;
+import java.util.Map;
 
 import com.cateringbox.dto.CreateOrderRequest;
 import com.cateringbox.exception.ApiException;
@@ -136,5 +138,43 @@ public class MealOrderService {
     order.setBaseAmount(quantity * menuItem.getUnitPrice());
     order.setStatus(OrderStatus.PENDING);
     return mealOrderRepository.save(order);
+  }
+
+  private List<QuantityChange> history(Long id) {
+    return db.createQuery("from QuantityChange c where c.orderId = :id order by c.id", QuantityChange.class)
+        .setParameter("id", id).getResultList();
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String,Object> detail(Long id) {
+    return Map.of("order", find(id, false), "history", history(id));
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public Map<String,Object> increase(Long id, int quantity) {
+    MealOrder order = find(id, true);
+    require(order.getStatus() == PENDING || order.getStatus() == CONFIRMED, "Không thể tăng đơn đã giao hoặc huỷ");
+    int old = order.getQuantity();
+    if (quantity <= old || quantity - old > 30)
+      throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi lần chỉ thêm từ 1 đến 30 suất");
+    require(order.getDeliveryDate().isAfter(getToday().plusDays(1)), "Đã chốt bếp cho ngày giao này");
+    require(order.getModifyCount() < 2, "Đã tăng đủ hai lần");
+    int extra = quantity - old;
+    checkCapacity(order.getMenuItem(), order.getDeliveryDate(), extra);
+    int price = order.getUnitPrice();
+    int fee = Math.toIntExact(Math.min(extra, 10) * (long) price
+        + (Math.max(0, extra - 10) * 9L * price + 5) / 10);
+    order.setQuantity(quantity);
+    order.setModifyCount(order.getModifyCount() + 1);
+    order.setAddedAmount(Math.addExact(order.getAddedAmount(), fee));
+    QuantityChange change = new QuantityChange();
+    change.orderId = id;
+    change.oldQuantity = old;
+    change.newQuantity = quantity;
+    change.addedQuantity = extra;
+    change.fee = fee;
+    change.createdAt = getToday();
+    db.persist(change);
+    return Map.of("order", order, "fee", fee, "history", history(id));
   }
 }

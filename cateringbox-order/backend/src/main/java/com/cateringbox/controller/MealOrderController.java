@@ -1,4 +1,6 @@
 package com.cateringbox.controller;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.cateringbox.exception.ApiException;
 
 import com.cateringbox.dto.CreateOrderRequest;
 import com.cateringbox.model.MealOrder;
@@ -32,5 +34,22 @@ public class MealOrderController {
   public ResponseEntity<Map<String, MealOrder>> createOrder(@RequestBody CreateOrderRequest request) {
     MealOrder created = mealOrderService.createOrder(request);
     return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("order", created));
+  }
+
+  @GetMapping("/{id}")
+  public Map<String,Object> detail(@PathVariable Long id) {
+    return mealOrderService.detail(id);
+  }
+
+  private int integer(JsonNode body, String field) {
+    JsonNode value = body == null ? null : body.get(field);
+    if (value == null || !value.isIntegralNumber() || !value.canConvertToInt())
+      throw new ApiException(HttpStatus.BAD_REQUEST, field + " phải là số nguyên");
+    return value.intValue();
+  }
+
+  @PostMapping("/{id}/quantity")
+  public Map<String,Object> increase(@PathVariable Long id, @RequestBody JsonNode body) {
+    return mealOrderService.increase(id, integer(body, "newQuantity"));
   }
 }
