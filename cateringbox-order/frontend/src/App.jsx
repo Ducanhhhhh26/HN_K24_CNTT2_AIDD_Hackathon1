@@ -95,7 +95,7 @@ export default function App() {
       <div className="card">
         <h3>Tạo đơn suất ăn</h3>
         <form className="form-grid" onSubmit={handleCreate}>
-          <select required value={form.menuItemId} onChange={(e) => setForm({ ...form, menuItemId: e.target.value })}>
+          <select name="menuItemId" required value={form.menuItemId} onChange={(e) => setForm({ ...form, menuItemId: e.target.value })}>
             <option value="" disabled>Chọn món ăn</option>
             {menuItems.map((item) => (
               <option key={item.id} value={item.id}>
@@ -103,17 +103,17 @@ export default function App() {
               </option>
             ))}
           </select>
-          <input
+          <input name="companyName"
             required maxLength="100" placeholder="Tên công ty"
             value={form.companyName}
             onChange={(e) => setForm({ ...form, companyName: e.target.value })}
           />
           <span />
           <label>
-            Ngày giao <input type="date" required value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} />
+            Ngày giao <input name="deliveryDate" type="date" required value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} />
           </label>
           <label>
-            Số suất <input type="number" min="5" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
+            Số suất <input name="quantity" type="number" min="5" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
           </label>
           <button type="submit">Tạo đơn</button>
         </form>
@@ -122,7 +122,7 @@ export default function App() {
       <div className="card">
         <h3>Báo cáo giao hàng</h3>
         <div className="filter-row">
-          <input aria-label="Ngày báo cáo" type="date" value={day} onChange={e=>{setDay(e.target.value);setReport(null)}} />
+          <input name="reportDate" aria-label="Ngày báo cáo" type="date" value={day} onChange={e=>{setDay(e.target.value);setReport(null)}} />
           <button disabled={busy || !day} onClick={()=>execute(async()=>setReport(await orderRequest("report?date="+day)))}>Xem báo cáo</button>
         </div>
         {report && <div className="metrics">
@@ -135,8 +135,8 @@ export default function App() {
       <div className="card">
         <h3>Danh sách đơn · {orders.length}</h3>
         <div className="filter-row">
-          <label>Ngày giao <input aria-label="Lọc ngày" type="date" value={filters.date} onChange={e=>changeFilter("date",e.target.value)}/></label>
-          <select value={filters.status} onChange={(e) => changeFilter("status", e.target.value)}>
+          <label>Ngày giao <input name="filterDate" aria-label="Lọc ngày" type="date" value={filters.date} onChange={e=>changeFilter("date",e.target.value)}/></label>
+          <select name="status" value={filters.status} onChange={(e) => changeFilter("status", e.target.value)}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
